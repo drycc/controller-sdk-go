@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -13,7 +14,9 @@ import (
 
 const keyFixture = "61a7907bf5b34659a14f96371fed2ebc"
 
-type fakeHTTPServer struct{}
+type fakeHTTPServer struct {
+	loginBodies chan []byte
+}
 
 func (f *fakeHTTPServer) ServeHTTP(res http.ResponseWriter, req *http.Request) {
 	res.Header().Add("DRYCC_API_VERSION", drycc.APIVersion)
@@ -24,15 +27,13 @@ func (f *fakeHTTPServer) ServeHTTP(res http.ResponseWriter, req *http.Request) {
 			fmt.Println(err)
 			res.WriteHeader(http.StatusInternalServerError)
 			res.Write(nil)
+			return
 		}
-		if len(body) == 0 {
-			res.Header().Add("Location", fmt.Sprintf("/v2/login/drycc/?key=%s/?alias=test", keyFixture))
-			res.WriteHeader(http.StatusFound)
-			res.Write(nil)
-		} else {
-			res.WriteHeader(http.StatusFound)
-			fmt.Fprintf(res, `{"key": "%s"}`, keyFixture)
-		}
+		f.loginBodies <- body
+		res.Header().Add("Location", fmt.Sprintf("/v2/login/drycc/?key=%s/?alias=test", keyFixture))
+		res.WriteHeader(http.StatusFound)
+		res.Write(nil)
+		return
 	}
 
 	if req.URL.Path == "/v2/auth/token/61a7907bf5b34659a14f96371fed2ebc/" && req.Method == "GET" {
@@ -48,7 +49,7 @@ func (f *fakeHTTPServer) ServeHTTP(res http.ResponseWriter, req *http.Request) {
 func TestLogin(t *testing.T) {
 	t.Parallel()
 
-	handler := fakeHTTPServer{}
+	handler := fakeHTTPServer{loginBodies: make(chan []byte, 1)}
 	server := httptest.NewServer(&handler)
 	defer server.Close()
 
@@ -57,9 +58,9 @@ func TestLogin(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	actual, err := Login(drycc, "", "")
+	actual, err := Login(drycc)
 	if err != nil {
-		t.Error(err)
+		t.Fatal(err)
 	}
 
 	expected := fmt.Sprintf("/v2/login/drycc/?key=%s/?alias=test", keyFixture)
@@ -67,12 +68,21 @@ func TestLogin(t *testing.T) {
 		t.Errorf("Expected %s, Got %s", expected, actual)
 	}
 
-	actual, err = Login(drycc, "admin", "admin")
-	if err != nil {
-		t.Error(err)
+	body := <-handler.loginBodies
+	if len(body) != 0 {
+		t.Errorf("Expected empty login request body, Got %q", body)
 	}
-	if actual != keyFixture {
-		t.Errorf("Expected %s, Got %s", expected, actual)
+	if len(body) > 0 {
+		var payload map[string]json.RawMessage
+		if err := json.Unmarshal(body, &payload); err != nil {
+			t.Errorf("Expected login request body to contain valid JSON, Got %q: %v", body, err)
+		} else {
+			for _, key := range []string{"username", "password"} {
+				if _, ok := payload[key]; ok {
+					t.Errorf("Expected login request body not to contain %q, Got %q", key, body)
+				}
+			}
+		}
 	}
 }
 

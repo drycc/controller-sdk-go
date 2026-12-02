@@ -11,33 +11,15 @@ import (
 )
 
 // Login to the controller and get a oauth url
-func Login(c *drycc.Client, username, password string) (string, error) {
+func Login(c *drycc.Client) (string, error) {
 	c.HTTPClient.CheckRedirect = func(*http.Request, []*http.Request) error {
 		return http.ErrUseLastResponse
 	}
-	var err error
-	var body []byte
-	if username != "" && password != "" {
-		body, err = json.Marshal(api.AuthLoginRequest{Username: username, Password: password})
-		if err != nil {
-			return "", err
-		}
-	} else {
-		body = nil
-	}
-
-	res, err := c.Request("POST", "/v2/auth/login/", body)
+	res, err := c.Request("POST", "/v2/auth/login/", nil)
 	if err != nil && !drycc.IsErrAPIMismatch(err) {
 		return "", err
 	}
 	defer res.Body.Close()
-	if username != "" && password != "" {
-		login := api.AuthLoginResponse{}
-		if err := json.NewDecoder(res.Body).Decode(&login); err != nil {
-			return "", err
-		}
-		return login.Key, nil
-	}
 
 	url := res.Header.Get("Location")
 	return url, err
