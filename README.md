@@ -69,25 +69,68 @@ if err != nil {
 
 ### Authentication
 
+Pass an existing raw Controller token directly to `drycc.New`; do not add an authorization scheme prefix. The SDK creates the request header from the token.
+
 ```go
-import drycc "github.com/drycc/controller-sdk-go"
-import "github.com/drycc/controller-sdk-go/auth"
+client, err := drycc.New(true, "https://drycc.example.com", "abc123")
+if err != nil {
+    log.Fatal(err)
+}
 ```
 
-If you don't already have a token for a user, you can retrieve one with a username and password.
+For interactive applications, `auth.Login` starts browser authentication and returns the `Location` URL, not a token. Open that URL in a browser and exchange its `key` with `auth.Token` after authorization. The following complete flow polls while authorization is pending:
 
 ```go
-// Create a client with a blank token to pass to login.
-client, err := drycc.New(true, "drycc.test.io", "")
+import (
+    "errors"
+    "fmt"
+    "log"
+    "net/url"
+    "time"
+
+    drycc "github.com/drycc/controller-sdk-go"
+    "github.com/drycc/controller-sdk-go/auth"
+)
+```
+
+```go
+// Create a client with a blank token to start browser login.
+client, err := drycc.New(true, "https://drycc.example.com", "")
 if err != nil {
     log.Fatal(err)
 }
-token, err := auth.Login(client, "user", "password")
+location, err := auth.Login(client)
 if err != nil {
     log.Fatal(err)
 }
-// Set the client to use the retrieved token
-client.Token = token
+loginURL, err := url.Parse(location)
+if err != nil {
+    log.Fatal(err)
+}
+key := loginURL.Query().Get("key")
+if key == "" {
+    log.Fatal("browser login URL is missing its key")
+}
+fmt.Printf("Open %s in a browser and complete login.\n", location)
+
+deadline := time.Now().Add(10 * time.Minute)
+for {
+    token, err := auth.Token(client, key, "example-sdk")
+    if (err == nil || drycc.IsErrAPIMismatch(err)) && token.Token != "" && token.Token != "fail" {
+        client.Token = token.Token
+        break
+    }
+    if err != nil && !drycc.IsErrAPIMismatch(err) {
+        var notFound drycc.ErrNotFound
+        if !errors.As(err, &notFound) {
+            log.Fatal(err)
+        }
+    }
+    if !time.Now().Before(deadline) {
+        log.Fatal("timed out waiting for browser login")
+    }
+    time.Sleep(5 * time.Second)
+}
 ```
 
 For a complete usage guide to the SDK, see [full package documentation](https://godoc.org/github.com/drycc/controller-sdk-go).
