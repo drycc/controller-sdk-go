@@ -143,8 +143,8 @@ For a complete usage guide to the SDK, see [full package documentation](https://
 [prs]: https://github.com/drycc/workflow/pulls
 [Drycc website]: http://drycc.com/
 [blog]: https://blog.drycc.info/blog/
-[#community slack]: https://slack.drycc.cc/
-[slack community]: https://slack.drycc.com/
+[#community slack]: https://github.com/orgs/drycc/discussions
+[slack community]: https://github.com/orgs/drycc/discussions
 [v2.18]: https://github.com/drycc/workflow/releases/tag/v2.18.0
 [v2.19]: https://web.drycc.com
 [v2.19.0]: https://gist.github.com/Cryptophobia/24c204583b18b9fc74c629fb2b62dfa3/revisions
