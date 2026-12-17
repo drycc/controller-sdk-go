@@ -1,8 +1,11 @@
 # Controller SDK Go - Agent Instructions
 
-> **When you change code patterns, conventions, or architecture, update this file
-> in the same commit.** AGENTS.md is the single source of truth for project
-> conventions - if it's stale, the next agent will follow wrong patterns.
+> Component of the Drycc Workflow platform. `../workflow/AGENTS.md` defines
+> the platform-wide rules — Language, commit format, design and test
+> discipline, the Controller API contract, CI-injected build variables
+> (DEV_REGISTRY/CODENAME), and the integration architecture — and they
+> apply in full here. This file adds only the rules specific to this
+> repository; update it in the same commit that changes them.
 
 ## Project Overview
 
@@ -63,7 +66,7 @@ controller-sdk-go/
 
 ### JSON Struct Tags - snake_case ALWAYS
 
-All `json` struct tags use **snake_case**. K8s camelCase field names are NOT used in json tags. The controller API converts K8s camelCase to snake_case via `CamelCaseJSONField` on the server side.
+JSON field naming follows the Controller API Contract in `../workflow/AGENTS.md`; in this SDK, all `json` struct tags are **snake_case**.
 
 ```go
 // CORRECT - snake_case json tags
@@ -107,12 +110,11 @@ Go struct field names use standard PascalCase (e.g. `HTTPGet`, `TCPSocket`, `Ini
 
 ## API Contract
 
-The **controller** (Python/Django) is the source of truth for the API. SDK types must match the controller's API response format exactly.
+The Controller API Contract in `../workflow/AGENTS.md` governs the wire format; apply it to this SDK as follows:
 
 - When the controller changes a field name, the SDK `json` tag must be updated to match.
 - When the controller adds a new field, add a corresponding struct field with the matching snake_case json tag.
 - When the controller removes a field, remove it from the SDK struct.
-- The SDK never invents field names - it mirrors the controller's serializer output.
 
 ## Type Conventions
 
@@ -329,7 +331,7 @@ Woodpecker CI (`.woodpecker/test-linux.yml`): runs `make bootstrap test` then up
 - No `replace` directives in `go.mod`.
 - Dependencies are vendored into `vendor/`.
 - Published by commit hash - downstream consumers (`builder` and `workflow-cli`) pin to a specific commit.
-- **Downstream sync contract**: Every change to this repository must be propagated to both `../builder` and `../workflow-cli`. A change is not complete until both consumers pin the same new SDK commit and their builds/tests pass. This applies to all SDK changes, not only controller API changes.
+- **Downstream sync contract**: see Downstream Synchronization in `../workflow/AGENTS.md`; `../builder` and `../workflow-cli` pin this SDK by commit hash.
 - **Update workflow**: When the controller API changes:
   1. Update types in `api/` package (add/modify json tags to match controller response)
   2. Update domain packages if new endpoints are added
@@ -348,18 +350,10 @@ Woodpecker CI (`.woodpecker/test-linux.yml`): runs `make bootstrap test` then up
 | `gopkg.in/yaml.v3` | YAML parsing |
 | `github.com/stretchr/testify` | Test assertions |
 
-## Git Conventions
-
-- Commit message format: `type(scope): subject` (same as workflow-cli)
-- One commit per feature per repo
-- Example: `feat(gateways): add gateway list and apply methods`
-
 ## Key Patterns Summary
 
 1. **Types in `api/`, methods in domain packages** - never mix HTTP logic into `api/` types.
-2. **snake_case json tags always** - the controller converts K8s camelCase to snake_case.
-3. **Controller is source of truth** - SDK mirrors the controller's API format exactly.
-4. **`ErrAPIMismatch` is non-fatal** - return data alongside the error, don't discard results.
-5. **Collection types implement `sort.Interface`** - `Len()`, `Swap()`, `Less()`.
-6. **`LimitedRequest` for list endpoints** - handles pagination via `?limit=N` query param.
-7. **`fakeHTTPServer` for tests** - mock server returns canned JSON with snake_case keys.
+2. **`ErrAPIMismatch` is non-fatal** - return data alongside the error, don't discard results.
+3. **Collection types implement `sort.Interface`** - `Len()`, `Swap()`, `Less()`.
+4. **`LimitedRequest` for list endpoints** - handles pagination via `?limit=N` query param.
+5. **`fakeHTTPServer` for tests** - mock server returns canned JSON with snake_case keys.
