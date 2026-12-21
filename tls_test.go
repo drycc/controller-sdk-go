@@ -61,6 +61,42 @@ func TestSetCACertFileTrustsSelfSignedServer(t *testing.T) {
 	}
 }
 
+func TestTLSClientConfigReturnsCopy(t *testing.T) {
+	t.Parallel()
+
+	client, err := New(true, "https://drycc.example.com", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	config := client.TLSClientConfig()
+	if config == nil {
+		t.Fatal("Expected a TLS config for the default client")
+	}
+	if config.InsecureSkipVerify {
+		t.Error("Expected certificate verification to stay enabled")
+	}
+
+	config.InsecureSkipVerify = true
+	if client.TLSClientConfig().InsecureSkipVerify {
+		t.Error("Expected TLSClientConfig to return a copy, not the live transport config")
+	}
+}
+
+func TestTLSClientConfigWithoutTLSTransport(t *testing.T) {
+	t.Parallel()
+
+	client, err := New(true, "https://drycc.example.com", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	client.HTTPClient.Transport = nil
+
+	if config := client.TLSClientConfig(); config != nil {
+		t.Errorf("Expected no TLS config, Got %v", config)
+	}
+}
+
 func TestSetCACertFileRejectsMissingFile(t *testing.T) {
 	t.Parallel()
 
@@ -71,6 +107,20 @@ func TestSetCACertFileRejectsMissingFile(t *testing.T) {
 
 	if err := client.SetCACertFile(filepath.Join(t.TempDir(), "missing.pem")); err == nil {
 		t.Fatal("Expected an error for a missing CA file")
+	}
+}
+
+func TestSetCACertFileRejectsClientWithoutTLSTransport(t *testing.T) {
+	t.Parallel()
+
+	client, err := New(true, "https://drycc.example.com", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	client.HTTPClient.Transport = nil
+
+	if err := client.SetCACertFile(writeServerCert(t, newTLSTestServer(t))); err == nil {
+		t.Fatal("Expected an error for a client without a TLS transport")
 	}
 }
 
