@@ -42,6 +42,7 @@ func Exec(c *drycc.Client, appID, podID string, command api.Command) (*websocket
 	if err != nil {
 		return nil, err
 	}
+	config.TlsConfig = c.TLSClientConfig()
 	authHeader := c.Token
 	if !strings.HasPrefix(strings.ToLower(authHeader), "bearer ") && !strings.HasPrefix(strings.ToLower(authHeader), "token ") {
 		authHeader = "token " + authHeader
@@ -71,6 +72,7 @@ func Logs(c *drycc.Client, appID, podID string, request api.PodLogsRequest) (*we
 	if err != nil {
 		return nil, err
 	}
+	config.TlsConfig = c.TLSClientConfig()
 	authHeader := c.Token
 	if !strings.HasPrefix(strings.ToLower(authHeader), "bearer ") && !strings.HasPrefix(strings.ToLower(authHeader), "token ") {
 		authHeader = "token " + authHeader

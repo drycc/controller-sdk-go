@@ -3,14 +3,47 @@ package drycc
 import (
 	"bytes"
 	"crypto/tls"
+	"crypto/x509"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"net/url"
+	"os"
 	"strconv"
 	"strings"
 )
+
+// TLSClientConfig returns the TLS configuration used for controller requests.
+func (c *Client) TLSClientConfig() *tls.Config {
+	if tr, ok := c.HTTPClient.Transport.(*http.Transport); ok && tr.TLSClientConfig != nil {
+		return tr.TLSClientConfig.Clone()
+	}
+	return nil
+}
+
+// SetCACertFile adds the certificates in a PEM file to the client's trusted
+// root certificate pool. System roots remain trusted alongside the file.
+func (c *Client) SetCACertFile(path string) error {
+	contents, err := os.ReadFile(path)
+	if err != nil {
+		return fmt.Errorf("read CA certificate %s: %w", path, err)
+	}
+	pool, err := x509.SystemCertPool()
+	if err != nil || pool == nil {
+		pool = x509.NewCertPool()
+	}
+	if !pool.AppendCertsFromPEM(contents) {
+		return fmt.Errorf("no certificates found in %s", path)
+	}
+	tr, ok := c.HTTPClient.Transport.(*http.Transport)
+	if !ok || tr.TLSClientConfig == nil {
+		return errors.New("client transport does not support custom CA certificates")
+	}
+	tr.TLSClientConfig.RootCAs = pool
+	return nil
+}
 
 // createHTTPClient creates a HTTP Client with proper SSL options.
 func createHTTPClient(sslVerify bool) *http.Client {

@@ -149,13 +149,14 @@ func IsErrAPIMismatch(err error) bool {
 }
 
 // New creates a new client to communicate with the api.
-// The controllerURL is the url of the controller component, by default drycc.<cluster url>.com
+// The controllerURL is the url of the controller component, by default drycc.<cluster url>.com.
+// A controllerURL without a scheme defaults to https.
 // verifySSL determines whether or not to verify SSL connections.
 // This should be true unless you know the controller is using untrusted SSL keys.
 func New(verifySSL bool, controllerURL string, token string) (*Client, error) {
 	// preventing issues like missing schemes.
 	if !strings.HasPrefix(controllerURL, "http://") && !strings.HasPrefix(controllerURL, "https://") {
-		controllerURL = "http://" + controllerURL
+		controllerURL = "https://" + controllerURL
 	}
 	u, err := url.Parse(controllerURL)
 	if err != nil {

@@ -151,7 +151,7 @@ func TestExec(t *testing.T) {
 		log.Print("Test WebSocket server listening on ", addr)
 	})
 
-	drycc, err := drycc.New(false, addr, "abc")
+	drycc, err := drycc.New(false, "http://"+addr, "abc")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -192,7 +192,7 @@ func TestPodLogs(t *testing.T) {
 		log.Print("Test WebSocket server listening on ", addr)
 	})
 
-	drycc, err := drycc.New(false, addr, "abc")
+	drycc, err := drycc.New(false, "http://"+addr, "abc")
 	if err != nil {
 		t.Fatal(err)
 	}
