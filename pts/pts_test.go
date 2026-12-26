@@ -36,7 +36,7 @@ const ptypeStateFixture string = `
     "previous": null,
     "results": [{
         "container": "example-go-web",
-        "image": "registry.drycc.cc/base/base",
+        "image": "registry.drycc.dev/base/base",
         "command": ["bash", "-c"],
         "args": ["sleep", "3600s"],
         "readiness_probe": {
@@ -194,7 +194,7 @@ func TestDescribe(t *testing.T) {
 	expected := api.PtypeStates{
 		{
 			Container: "example-go-web",
-			Image:     "registry.drycc.cc/base/base",
+			Image:     "registry.drycc.dev/base/base",
 			Command:   []string{"bash", "-c"},
 			Args:      []string{"sleep", "3600s"},
 			ReadinessProbe: api.ContainerProbe{

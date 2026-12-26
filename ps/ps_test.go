@@ -38,7 +38,7 @@ const podStateFixture string = `
 	"previous": null,
 	"results": [{
 		"container": "web",
-		"image": "registry.drycc.cc/base/base",
+		"image": "registry.drycc.dev/base/base",
 		"command": ["bash", "-c"],
 		"args": ["sleep 3600s"],
 		"state": {
@@ -235,7 +235,7 @@ func TestDescribe(t *testing.T) {
 	expected := api.PodState{
 		{
 			Container: "web",
-			Image:     "registry.drycc.cc/base/base",
+			Image:     "registry.drycc.dev/base/base",
 			Command:   []string{"bash", "-c"},
 			Args:      []string{"sleep 3600s"},
 			State: map[string]map[string]any{
